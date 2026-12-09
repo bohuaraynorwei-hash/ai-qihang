@@ -3,8 +3,8 @@ import Link from "next/link";
 import { GLOSSARY } from "@/lib/glossary";
 
 export const metadata: Metadata = {
-  title: "AI 术语表",
-  description: "26 个最常遇到的 AI 术语，每个都用一句人话解释，配一句「你该知道什么」。",
+  title: "术语表",
+  description: "游戏本地化与 AI 最常遇到的术语，每个都用一句人话解释，配一句「你该知道什么」。",
 };
 
 export default async function GlossaryPage({

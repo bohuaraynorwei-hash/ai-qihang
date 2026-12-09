@@ -4,8 +4,8 @@ import { LIBRARY, LIBRARY_TYPES, type LibraryType } from "@/lib/library";
 import { CopyButton } from "@/components/copy-button";
 
 export const metadata: Metadata = {
-  title: "模板库：提示词 / Agent / Skill",
-  description: "可直接复制的提示词、带步骤的 Agent 方案、含检查项的 Skill 说明书。",
+  title: "模板库：本地化提示词 / Agent / Skill",
+  description: "游戏本地化可直接复制的提示词、带步骤的 Agent 方案、含检查项的 Skill 说明书，每个都写清「什么时候别用」。",
 };
 
 const TYPE_LABEL: Record<LibraryType, string> = {

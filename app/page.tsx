@@ -60,10 +60,8 @@ export default async function HomePage() {
   const enabledSources = config.sources.filter((s) => s.enabled);
   const totalHours = Math.round((TOTAL_MINUTES / 60) * 10) / 10;
 
-  // 本地化相关模板（含多语言与增量）
-  const l10nPrompts = LIBRARY.filter(
-    (i) => i.tags.includes("本地化") || i.tags.includes("多语言") || i.tags.includes("增量")
-  );
+  // 平台定位就是「游戏本地化」，模板库全量都是本地化相关
+  const l10nPrompts = LIBRARY;
   const featured = ["prompt-l10n-glossary", "prompt-l10n-translate", "prompt-inc-generate"]
     .map((id) => LIBRARY.find((i) => i.id === id))
     .filter((x): x is (typeof LIBRARY)[number] => Boolean(x));
@@ -164,7 +162,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* 五阶段 */}
+        {/* 阶段概览 */}
         <section className="section">
           <div className="section-head">
             <div>

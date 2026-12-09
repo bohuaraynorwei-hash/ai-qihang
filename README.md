@@ -1,6 +1,6 @@
-# AI 启航 · 零基础 AI 学习平台
+# AI 启航 · 游戏本地化的 AI 工作台
 
-一个部署在 [Vercel](https://vercel.com) 上的中文 AI 学习平台：给**完全零基础**的用户讲清楚「提示词 / Agent / Skill」，配一个**每天自动更新**的 AI 知识库（全网 RSS 抓取 + 大模型中文摘要），并提供一个可视化**管理台**来配置数据源和爬虫用的大模型 API。
+一个部署在 [Vercel](https://vercel.com) 上的中文 AI 学习平台：给**零基础**的用户讲清楚「怎么用 AI 做游戏本地化」——从会用 AI、翻译与术语、多语言批量、增量流水线，到 LQA 审校、决策定调、真实案例、语种与体裁精细处理、质量度量。配一个**每天自动更新**的本地化知识库（全网 RSS 抓取 + 大模型中文摘要），并提供可视化**管理台**配置数据源和爬虫用的大模型 API。
 
 ## 一键部署到 Vercel
 
@@ -34,11 +34,12 @@
 
 | 模块 | 说明 |
 | --- | --- |
-| **学习路径** `/learn` | 10 节课，从「先用起来」到「设计自己的 Agent/Skill」，含练习与 30 天计划 |
-| **每日知识库** `/knowledge` | RSS 抓取 → 去重 → 关键词过滤 → 大模型写中文摘要，支持搜索/分类筛选/分页 |
-| **模板库** `/library` | 11 个提示词 + 6 个 Agent 方案 + 5 个 Skill 说明书，一键复制 |
-| **术语表** `/glossary` | 26 个术语，每词一句人话解释 |
-| **管理台** `/admin` | 配数据源、配大模型 API、手动抓取、查看报告、清空数据 |
+| **学习路径** `/learn` | 11 个阶段 60 节课，从「先用起来」到「审机翻、定调拍板、按语种体裁精细处理」，含练习与 30 天计划 |
+| **每日知识库** `/knowledge` | RSS 抓取 → 去重 → 关键词过滤 → 大模型写中文摘要，支持搜索/分类筛选/分页，只保留本地化相关 |
+| **模板库** `/library` | 42 个模板（21 提示词 + 10 Agent 方案 + 11 Skill 说明书），一键复制，含「什么时候别用」 |
+| **术语表** `/glossary` | 66 个术语，每词一句人话解释 |
+| **自动纠错** | 大模型校对知识库 + 读者报告入口 + 管理台审核队列 |
+| **管理台** `/admin` | 配数据源、配大模型 API、手动抓取、自动纠错、查看报告、清空数据 |
 | **RSS 订阅** `/feed.xml` | 知识库对外输出 RSS，可订阅进阅读器 |
 | **SEO** | `sitemap.xml` / `robots.txt` / 动态 `metadata` |
 
@@ -62,10 +63,13 @@ app/
   admin/                  管理台
   api/
     cron/crawl/           定时抓取（Vercel Cron 调用）
+    cron/proofread/       定时自动纠错（Vercel Cron 调用）
     crawl/                手动抓取（管理台调用）
+    corrections/          读者提交纠错（进待审队列）
     admin/config/         配置读写
     admin/test-llm/       大模型连通性测试
     admin/items/          清空数据
+    admin/corrections/    纠错审核（列出/通过/拒绝/删除）
     knowledge/            知识库 JSON（给前端/第三方用）
     health/               健康检查
   feed.xml/               知识库 RSS
@@ -73,12 +77,15 @@ lib/
   crawler.ts              抓取编排（并发、去重、公平轮转、摘要）
   rss.ts                  RSS/Atom 解析
   llm.ts                  OpenAI 兼容调用 + JSON 提取
+  proofread.ts            自动纠错（大模型校对 + 防改写安全阀）
   store.ts                Redis / 内存存储适配
   defaults.ts             默认数据源与配置
   curriculum.ts           课程内容（纯数据，加课直接加数组）
   library.ts / glossary.ts / seed.ts
 components/
   admin-app.tsx           管理台（客户端）
+  admin-corrections.tsx   纠错审核面板
+  report-error.tsx        读者纠错入口
 ```
 
 ## 本地运行
@@ -102,7 +109,7 @@ pnpm build && pnpm start
 部署后建议跑一遍，用来防止回归：
 
 ```bash
-# 检查线上 31 节课的「下一课 / 下一阶段」是否与学习路径顺序一致
+# 检查线上 60 节课的「下一课 / 下一阶段」是否与学习路径顺序一致
 SITE_URL=https://你的域名 node scripts/test-nav.mjs
 
 # 检查 Redis 连通与读写（部署前跑）
@@ -176,10 +183,13 @@ git branch -M main && git remote add origin <你的仓库地址> && git push -u 
 | 端点 | 方法 | 鉴权 | 说明 |
 | --- | --- | --- | --- |
 | `/api/cron/crawl` | GET | `CRON_SECRET` | 定时抓取（Vercel Cron 自动带 Bearer） |
+| `/api/cron/proofread` | GET/POST | `CRON_SECRET` / `x-admin-password` | 定时自动纠错；POST 可手动触发并指定 `limit` / `itemIds` / `force` |
 | `/api/crawl` | POST | `x-admin-password` | 手动抓取，body 可选 `{"maxItems":20,"sourceIds":["openai"]}` |
 | `/api/admin/config` | GET/PUT | `x-admin-password` | 读写配置 |
 | `/api/admin/test-llm` | POST | `x-admin-password` | 测试大模型连通性 |
 | `/api/admin/items` | DELETE | `x-admin-password` | 清空抓取条目 |
+| `/api/admin/corrections` | GET/POST/DELETE | `x-admin-password` | 纠错审核：列出/通过(apply)/拒绝(reject)/删除单条 |
+| `/api/corrections` | POST | 无（带限流） | 读者提交纠错，进待审队列，不直接改内容 |
 | `/api/knowledge` | GET | 无 | 知识库 JSON，`?q=&category=&limit=&offset=` |
 | `/api/health` | GET | 无 | 健康检查 |
 | `/feed.xml` | GET | 无 | 知识库 RSS |
