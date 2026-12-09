@@ -94,6 +94,13 @@ export default async function HomePage() {
                 3 个问题，找到我的起点
               </a>
             </div>
+            <p style={{ fontSize: 13.5, color: "var(--muted)", marginTop: 14 }}>
+              🎯 完全零基础、第一次听说「本地化」？先花 5 分钟看{" "}
+              <Link href="/start" style={{ color: "var(--brand)", fontWeight: 700 }}>
+                新手指引
+              </Link>
+              ，搞懂它是什么、从哪开始。
+            </p>
             <div className="hero-stats">
               <div className="stat">
                 <div className="stat-num">{LESSONS.length} 节</div>

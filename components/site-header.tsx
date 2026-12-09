@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV = [
+  { href: "/start", label: "新手指引", hideSm: false },
   { href: "/learn", label: "学习路径", hideSm: false },
   { href: "/knowledge", label: "每日知识库", hideSm: false },
   { href: "/library", label: "模板库", hideSm: false },
@@ -36,7 +37,7 @@ export function SiteHeader() {
               </Link>
             );
           })}
-          <Link href="/learn" className="nav-cta">
+          <Link href="/start" className="nav-cta">
             开始学
           </Link>
         </nav>
