@@ -19,6 +19,7 @@ export function SiteFooter() {
         <div className="footer-links">
           <Link href="/start">新手指引</Link>
           <Link href="/learn">学习路径</Link>
+          <Link href="/play">小游戏</Link>
           <Link href="/knowledge">知识库</Link>
           <Link href="/library">模板库</Link>
           <Link href="/glossary">术语表</Link>

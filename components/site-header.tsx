@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const NAV = [
   { href: "/start", label: "新手指引", hideSm: false },
   { href: "/learn", label: "学习路径", hideSm: false },
+  { href: "/play", label: "小游戏", hideSm: true },
   { href: "/knowledge", label: "每日知识库", hideSm: false },
   { href: "/library", label: "模板库", hideSm: false },
   { href: "/glossary", label: "术语表", hideSm: true },

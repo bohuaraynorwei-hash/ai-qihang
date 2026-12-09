@@ -153,6 +153,26 @@ export default async function HomePage() {
           </div>
         </section>
 
+        {/* 小游戏 */}
+        <section className="section">
+          <Link
+            href="/play"
+            className="game-banner"
+            style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 20 }}
+          >
+            <span style={{ fontSize: 44, flex: "none" }}>🎮</span>
+            <span style={{ flex: 1 }}>
+              <span style={{ display: "block", fontSize: 19, fontWeight: 800, color: "#fff" }}>
+                知识小游戏：边玩边记
+              </span>
+              <span style={{ display: "block", fontSize: 14, color: "rgba(255,255,255,0.85)", marginTop: 4 }}>
+                按课程分 6 关，随机出题、答错给归因。背板没用，得真懂。
+              </span>
+            </span>
+            <span style={{ flex: "none", fontSize: 15, fontWeight: 800, color: "#fff" }}>开始玩 →</span>
+          </Link>
+        </section>
+
         {/* 诊断 */}
         <section className="section" id="quiz">
           <div className="section-head">

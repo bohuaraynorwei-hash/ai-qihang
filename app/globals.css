@@ -1813,3 +1813,322 @@ button {
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   知识小游戏
+   ========================================================================== */
+
+.game-stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.game-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 22px 20px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: linear-gradient(160deg, #f8faff, #eef2ff);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.game-stage:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px -12px rgba(79, 70, 229, 0.35);
+}
+
+.game-stage.locked {
+  cursor: not-allowed;
+  filter: grayscale(0.9);
+  opacity: 0.55;
+  background: linear-gradient(160deg, #f4f4f5, #e9e9ec);
+}
+
+.game-stage-emoji {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.game-stage-num {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--brand);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.game-stage-name {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.game-stage-desc {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.game-stage-stars {
+  margin-top: 4px;
+  display: flex;
+  gap: 2px;
+  font-size: 20px;
+  color: #e2e4ea;
+}
+
+.game-stage-stars span.on {
+  color: #f5b301;
+}
+
+.game-stage-lock {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  font-size: 22px;
+}
+
+/* 答题顶栏 */
+.game-topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.game-progress {
+  flex: 1;
+  height: 12px;
+  border-radius: 999px;
+  background: #e9ecf4;
+  overflow: hidden;
+}
+
+.game-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4f46e5, #0ea5e9);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.game-streak {
+  font-size: 15px;
+  font-weight: 800;
+  min-width: 44px;
+  text-align: right;
+  transition: opacity 0.2s ease;
+}
+
+.game-stage-label {
+  font-size: 13px;
+  color: var(--muted-2);
+  margin-bottom: 10px;
+}
+
+/* 题目卡片 */
+.game-card {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 28px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: #fff;
+  box-shadow: 0 18px 44px -20px rgba(15, 23, 42, 0.18);
+}
+
+.game-qnum {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted-2);
+  margin-bottom: 10px;
+}
+
+.game-prompt {
+  font-size: clamp(19px, 2.6vw, 25px);
+  font-weight: 800;
+  line-height: 1.45;
+  margin: 0 0 20px;
+  color: var(--ink);
+}
+
+.game-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.game-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: #fcfdff;
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease, transform 0.1s ease;
+  color: var(--ink);
+}
+
+.game-option:hover {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.game-option:disabled {
+  cursor: default;
+}
+
+.game-option-letter {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  background: #eef2ff;
+  color: var(--brand);
+}
+
+.game-option.correct {
+  border-color: #10b981;
+  background: #ecfdf5;
+}
+
+.game-option.correct .game-option-letter {
+  background: #10b981;
+  color: #fff;
+}
+
+.game-option.wrong {
+  border-color: #ef4444;
+  background: #fef2f2;
+  animation: shake 0.3s ease;
+}
+
+.game-option.wrong .game-option-letter {
+  background: #ef4444;
+  color: #fff;
+}
+
+.game-option.dim {
+  opacity: 0.45;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+/* 归因面板 */
+.game-explain {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  animation: popIn 0.25s ease;
+}
+
+.game-explain.right {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+}
+
+.game-explain.wrong {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.game-explain-head {
+  font-weight: 800;
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+
+.game-explain.wrong .game-explain-head {
+  color: #b91c1c;
+}
+
+.game-explain.right .game-explain-head {
+  color: #047857;
+}
+
+.game-explain p {
+  margin: 0 0 8px;
+}
+
+.game-explain-source {
+  font-size: 12.5px;
+  color: var(--muted-2);
+  margin-bottom: 12px;
+}
+
+.game-explain-source a {
+  color: var(--brand);
+  font-weight: 700;
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 结算 */
+.game-result {
+  max-width: 520px;
+  margin: 0 auto;
+  text-align: center;
+  padding: 40px 24px;
+}
+
+.game-result-stars {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.game-result-stars span {
+  color: #e2e4ea;
+  transition: transform 0.3s ease;
+}
+
+.game-result-stars span.on {
+  color: #f5b301;
+  transform: scale(1);
+  animation: starPop 0.4s ease;
+}
+
+@keyframes starPop {
+  0% { transform: scale(0); }
+  60% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+/* 首页游戏 banner */
+.game-banner {
+  padding: 26px 28px;
+  border-radius: 18px;
+  background: linear-gradient(120deg, #4f46e5, #7c3aed, #0ea5e9);
+  box-shadow: 0 18px 40px -18px rgba(79, 70, 229, 0.5);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.game-banner:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 24px 48px -18px rgba(79, 70, 229, 0.6);
+}
