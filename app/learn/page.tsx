@@ -6,7 +6,7 @@ import { DoneBadge, ProgressPill } from "@/components/progress";
 export const metadata: Metadata = {
   title: "学习路径",
   description:
-    "游戏本地化的 AI 学习路径：6 个阶段 36 节课，从「会用 AI」到「能审一批机翻并给出放行结论」。每节 10-18 分钟，配练习。",
+    "游戏本地化的 AI 学习路径：7 个阶段 41 节课，从「会用 AI」到「能审一批机翻」，再到「能给本地化项目定调拍板」。每节 10-18 分钟，配练习。",
 };
 
 export default function LearnPage() {

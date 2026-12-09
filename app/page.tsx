@@ -46,6 +46,7 @@ const PHASES = [
   { no: "04", name: "增量流水线", desc: "增量、独立 QA、锁定回写", href: "/learn/inc-full-vs-delta" },
   { no: "05", name: "自动化进阶", desc: "Agent、Skill、挂件清理", href: "/learn/agent-basics" },
   { no: "06", name: "机翻 LQA 审校", desc: "合格标准、判定维度、放行结论", href: "/learn/lqa-what-is" },
+  { no: "07", name: "决策与定调", desc: "立项、母版语、质量门、责任", href: "/learn/l10n-decide-position" },
 ];
 
 export default async function HomePage() {
