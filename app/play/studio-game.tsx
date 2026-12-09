@@ -2,16 +2,24 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ACHIEVEMENTS,
+  checkAchievements,
   defaultSave,
   drawCards,
+  drawEvent,
   EMPLOYEES,
   employeeCost,
+  employeeProduction,
+  employeeUpgradeCost,
   generateOrder,
   LANGUAGES,
   meetsReq,
   offlineCap,
   ORDER_TYPES,
   orderSlots,
+  projectIncome,
+  PROJECTS,
+  projectUpgradeCost,
   reputationLevel,
   SAVE_KEY,
   SKILL_CARDS,
@@ -22,6 +30,7 @@ import {
   totalProduction,
   totalStats,
   XP_PER_LEVEL,
+  type GameEvent,
   type Order,
   type SaveState,
   type SkillCard,
@@ -53,7 +62,9 @@ export function StudioGame({ onExit }: { onExit: () => void }) {
   const [candidates, setCandidates] = useState<Order[]>([]);
   const [skillDraw, setSkillDraw] = useState<SkillCard[]>([]);
   const [pendingLevelUp, setPendingLevelUp] = useState(false);
+  const [event, setEvent] = useState<GameEvent | null>(null);
   const [offlineNote, setOfflineNote] = useState("");
+  const [toasts, setToasts] = useState<{ id: string; text: string }[]>([]);
   const saveRef = useRef(save);
   saveRef.current = save;
 
@@ -72,34 +83,28 @@ export function StudioGame({ onExit }: { onExit: () => void }) {
   // 初始化候选订单 + 离线收益
   useEffect(() => {
     const s = saveRef.current;
-    // 离线收益
     const now = Date.now();
     const elapsed = Math.min(now - s.lastSeen, offlineCap(s) * 1000);
     if (elapsed > 5000 && totalProduction(s) > 0) {
-      const prod = totalProduction(s);
-      const earned = prod * (elapsed / 1000);
-      // 离线产能自动填到进行中的订单，剩下的转成金币
+      const earned = totalProduction(s) * (elapsed / 1000);
       let leftover = earned;
       const orders = s.activeOrders.map((o) => {
         if (leftover <= 0) return o;
-        const need = o.work - o.progress;
-        const fill = Math.min(need, leftover);
+        const fill = Math.min(o.work - o.progress, leftover);
         leftover -= fill;
         return { ...o, progress: o.progress + fill };
       });
-      const goldGain = Math.floor(leftover * 0.5); // 空闲产能折半转金币
-      if (goldGain > 0 || orders.some((o) => o.progress > s.activeOrders[0]?.progress)) {
-        setSave((prev) => ({
-          ...prev,
-          activeOrders: orders,
-          gold: prev.gold + goldGain,
-          totalGold: prev.totalGold + goldGain,
-          lastSeen: now,
-        }));
+      const goldGain = Math.floor(leftover * 0.5);
+      setSave((prev) => ({
+        ...prev,
+        activeOrders: orders,
+        gold: prev.gold + goldGain,
+        totalGold: prev.totalGold + goldGain,
+        lastSeen: now,
+      }));
+      if (goldGain > 0 || earned > 5) {
         setOfflineNote(`🌙 离开期间自动生产了 ${fmt(earned)} 产能`);
         setTimeout(() => setOfflineNote(""), 5000);
-      } else {
-        setSave((prev) => ({ ...prev, lastSeen: now }));
       }
     } else {
       setSave((prev) => ({ ...prev, lastSeen: now }));
@@ -107,36 +112,36 @@ export function StudioGame({ onExit }: { onExit: () => void }) {
     setCandidates([generateOrder(s), generateOrder(s), generateOrder(s)]);
   }, []);
 
-  // 挂机 tick：产能推进订单
+  // 挂机 tick：产能推进订单 + 项目收益 + 事件触发
   useEffect(() => {
     const t = setInterval(() => {
       const s = saveRef.current;
       const prod = totalProduction(s);
-      if (prod <= 0 || s.activeOrders.length === 0) return;
-      const step = prod / 2; // 每 500ms
+      const pIncome = projectIncome(s);
       let goldGain = 0;
       let repGain = 0;
       let expGain = 0;
       let delivered = 0;
-      const auto = (s.tech["auto"] ?? 0) > 0;
       const newOrders: Order[] = [];
+      const step = prod / 2;
+
       for (const o of s.activeOrders) {
         const np = o.progress + step;
         if (np >= o.work) {
-          // 完成
           delivered++;
-          const stats = totalStats(s);
-          const quality = meetsReq(stats, o.statReq);
-          const rep = quality ? o.rep : Math.max(1, Math.floor(o.rep / 2));
-          const gold = quality ? o.reward : Math.floor(o.reward * 0.6);
-          goldGain += gold;
-          repGain += rep;
+          const quality = meetsReq(totalStats(s), o.statReq);
+          goldGain += quality ? o.reward : Math.floor(o.reward * 0.6);
+          repGain += quality ? o.rep : Math.max(1, Math.floor(o.rep / 2));
           expGain += Math.ceil(o.work / 10);
         } else {
           newOrders.push({ ...o, progress: np });
         }
       }
-      if (delivered > 0) {
+
+      // 项目收益（每秒累积，这里每 500ms 加一半）
+      goldGain += pIncome * 0.5;
+
+      if (delivered > 0 || pIncome > 0) {
         let exp = s.exp + expGain;
         let level = s.level;
         let leveled = false;
@@ -159,26 +164,50 @@ export function StudioGame({ onExit }: { onExit: () => void }) {
           setSkillDraw(drawCards(new Set(saveRef.current.skills)));
           setPendingLevelUp(true);
         }
-      } else {
+      } else if (newOrders.length !== s.activeOrders.length) {
         setSave((prev) => ({ ...prev, activeOrders: newOrders }));
+      }
+
+      // 随机事件（约每 5 分钟一次）
+      if (Math.random() < 0.0015) {
+        setEvent((prev) => prev ?? drawEvent());
       }
     }, 500);
     return () => clearInterval(t);
   }, []);
 
+  // 成就检查
+  useEffect(() => {
+    const newAch = checkAchievements(save);
+    if (newAch.length > 0) {
+      let reward = 0;
+      const texts: string[] = [];
+      for (const a of newAch) {
+        reward += a.reward;
+        texts.push(`${a.emoji} 达成成就「${a.name}」+${a.reward} 金币`);
+      }
+      setSave((prev) => ({
+        ...prev,
+        gold: prev.gold + reward,
+        totalGold: prev.totalGold + reward,
+        achievements: [...prev.achievements, ...newAch.map((a) => a.id)],
+      }));
+      const id = Date.now().toString();
+      setToasts((prev) => [...prev, { id, text: texts.join("　") }]);
+      setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 5000);
+    }
+  }, [save.totalDelivered, save.totalGold, save.gold, save.level, save.rep, save.skills.length, save.languages.length, save.employees]);
+
   const stats = useMemo(() => totalStats(save), [save]);
   const prod = totalProduction(save);
+  const pIncome = projectIncome(save);
   const slots = orderSlots(save);
   const repLv = reputationLevel(save.rep);
 
   const takeOrder = useCallback((order: Order) => {
     setSave((prev) => {
       if (prev.activeOrders.length >= orderSlots(prev)) return prev;
-      return {
-        ...prev,
-        activeOrders: [...prev.activeOrders, order],
-        candidates: [],
-      };
+      return { ...prev, activeOrders: [...prev.activeOrders, order] };
     });
     setCandidates((prev) => {
       const rest = prev.filter((o) => o.id !== order.id);
@@ -195,11 +224,18 @@ export function StudioGame({ onExit }: { onExit: () => void }) {
       const count = prev.employees[id] ?? 0;
       const cost = employeeCost(emp, count);
       if (prev.gold < cost) return prev;
-      return {
-        ...prev,
-        gold: prev.gold - cost,
-        employees: { ...prev.employees, [id]: count + 1 },
-      };
+      return { ...prev, gold: prev.gold - cost, employees: { ...prev.employees, [id]: count + 1 } };
+    });
+  }, []);
+
+  const promote = useCallback((id: string) => {
+    setSave((prev) => {
+      const emp = EMPLOYEES.find((e) => e.id === id);
+      if (!emp) return prev;
+      const lvl = prev.employeeLevels[id] ?? 0;
+      const cost = employeeUpgradeCost(emp, lvl);
+      if (prev.gold < cost) return prev;
+      return { ...prev, gold: prev.gold - cost, employeeLevels: { ...prev.employeeLevels, [id]: lvl + 1 } };
     });
   }, []);
 
@@ -224,6 +260,17 @@ export function StudioGame({ onExit }: { onExit: () => void }) {
     });
   }, []);
 
+  const startProject = useCallback((id: string) => {
+    setSave((prev) => {
+      const p = PROJECTS.find((x) => x.id === id);
+      if (!p) return prev;
+      const lvl = prev.projects[id] ?? 0;
+      const cost = lvl === 0 ? p.cost : projectUpgradeCost(p, lvl);
+      if (prev.gold < cost) return prev;
+      return { ...prev, gold: prev.gold - cost, projects: { ...prev.projects, [id]: lvl + 1 } };
+    });
+  }, []);
+
   const pickSkill = useCallback((card: SkillCard) => {
     setSave((prev) => {
       if (prev.skills.includes(card.id)) return prev;
@@ -232,6 +279,12 @@ export function StudioGame({ onExit }: { onExit: () => void }) {
     setSkillDraw([]);
     setPendingLevelUp(false);
   }, []);
+
+  const acceptEvent = useCallback(() => {
+    if (!event) return;
+    setSave((prev) => event.apply(prev));
+    setEvent(null);
+  }, [event]);
 
   return (
     <div className="container" style={{ paddingTop: 20, paddingBottom: 60 }}>
@@ -248,7 +301,22 @@ export function StudioGame({ onExit }: { onExit: () => void }) {
 
       {offlineNote && <div className="studio-notice" style={{ marginTop: 10 }}>{offlineNote}</div>}
 
-      {/* 技能三选一弹层 */}
+      {/* 成就通知 */}
+      {toasts.map((t) => (
+        <div key={t.id} className="studio-toast">{t.text}</div>
+      ))}
+
+      {/* 事件弹窗 */}
+      {event && (
+        <div className="studio-event">
+          <div className="studio-event-emoji">{event.emoji}</div>
+          <div className="studio-event-name">{event.name}</div>
+          <div className="studio-event-desc">{event.desc}</div>
+          <button type="button" className="btn btn-primary" onClick={acceptEvent}>知道了</button>
+        </div>
+      )}
+
+      {/* 技能三选一 */}
       {pendingLevelUp && (
         <div className="studio-levelup">
           <div className="studio-levelup-title">🎉 升到 Lv.{save.level}！选一个技能（永久加成）</div>
@@ -303,9 +371,7 @@ export function StudioGame({ onExit }: { onExit: () => void }) {
               </div>
               <div className="studio-order-foot">
                 <span className="studio-order-reward">💰 {o.reward} · ⭐ {o.rep}</span>
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => takeOrder(o)} disabled={!canTake}>
-                  接单
-                </button>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => takeOrder(o)} disabled={!canTake}>接单</button>
               </div>
             </div>
           );
@@ -332,45 +398,74 @@ export function StudioGame({ onExit }: { onExit: () => void }) {
         </>
       )}
 
-      {/* 团队 */}
+      {/* 团队（含升职） */}
       <h2 className="section-title" style={{ fontSize: 18, marginTop: 26 }}>团队</h2>
       <div className="studio-employees">
         {EMPLOYEES.map((e) => {
           const count = save.employees[e.id] ?? 0;
+          const lvl = save.employeeLevels[e.id] ?? 0;
           const cost = employeeCost(e, count);
+          const promoteCost = employeeUpgradeCost(e, lvl);
           const canHire = save.gold >= cost;
+          const canPromote = count > 0 && save.gold >= promoteCost;
+          const prodPer = employeeProduction(e, lvl);
           return (
             <div key={e.id} className="studio-employee">
               <span className="studio-employee-emoji">{e.emoji}</span>
               <div className="studio-employee-info">
-                <span className="studio-employee-name">{e.name} ×{count}</span>
-                <span className="studio-employee-desc">{e.desc}</span>
+                <span className="studio-employee-name">{e.name} ×{count} {lvl > 0 && <span className="studio-lvl-badge">Lv.{lvl}</span>}</span>
+                <span className="studio-employee-desc">产能 {prodPer}/秒 {lvl > 0 ? `（+${lvl * 50}%）` : ""}</span>
                 {Object.entries(e.statBonus).map(([k, v]) => (
                   <span key={k} className="studio-employee-bonus">+{v} {STAT_LABEL[k as StatKey]}</span>
                 ))}
               </div>
-              <button type="button" className={`btn btn-sm ${canHire ? "btn-primary" : "btn-line"}`} onClick={() => hire(e.id)} disabled={!canHire}>
-                💰 {fmt(cost)}
+              <div style={{ display: "flex", gap: 6, flexDirection: "column" }}>
+                <button type="button" className={`btn btn-sm ${canHire ? "btn-primary" : "btn-line"}`} onClick={() => hire(e.id)} disabled={!canHire}>
+                  招 💰{fmt(cost)}
+                </button>
+                {count > 0 && (
+                  <button type="button" className={`btn btn-sm ${canPromote ? "btn-primary" : "btn-line"}`} onClick={() => promote(e.id)} disabled={!canPromote} title="升职：该类型产能 +50%">
+                    升职 💰{fmt(promoteCost)}
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 多项目 */}
+      <h2 className="section-title" style={{ fontSize: 18, marginTop: 26 }}>项目（被动收入）</h2>
+      <div className="studio-employees">
+        {PROJECTS.map((p) => {
+          const lvl = save.projects[p.id] ?? 0;
+          const cost = lvl === 0 ? p.cost : projectUpgradeCost(p, lvl);
+          const canBuy = save.gold >= cost;
+          const income = p.income * lvl;
+          return (
+            <div key={p.id} className="studio-employee">
+              <span className="studio-employee-emoji">{p.emoji}</span>
+              <div className="studio-employee-info">
+                <span className="studio-employee-name">{p.name} {lvl > 0 && <span className="studio-lvl-badge">Lv.{lvl}</span>}</span>
+                <span className="studio-employee-desc">{p.desc}</span>
+                {lvl > 0 && <span className="studio-employee-bonus">💰 {income}/秒被动收入</span>}
+              </div>
+              <button type="button" className={`btn btn-sm ${canBuy ? "btn-primary" : "btn-line"}`} onClick={() => startProject(p.id)} disabled={!canBuy}>
+                {lvl === 0 ? "立项" : "升级"} 💰{fmt(cost)}
               </button>
             </div>
           );
         })}
       </div>
 
-      {/* 语种解锁 */}
+      {/* 语种 */}
       <h2 className="section-title" style={{ fontSize: 18, marginTop: 26 }}>语种</h2>
       <div className="studio-langs">
         {LANGUAGES.map((l) => {
           const unlocked = save.languages.includes(l.id);
           const canUnlock = !unlocked && save.gold >= l.unlockCost;
           return (
-            <button
-              key={l.id}
-              type="button"
-              className={`studio-lang${unlocked ? " unlocked" : ""}`}
-              onClick={() => unlockLang(l.id)}
-              disabled={unlocked || !canUnlock}
-            >
+            <button key={l.id} type="button" className={`studio-lang${unlocked ? " unlocked" : ""}`} onClick={() => unlockLang(l.id)} disabled={unlocked || !canUnlock}>
               <span>{l.emoji} {l.name}</span>
               <span className="studio-lang-cost">{unlocked ? "已解锁" : `💰 ${fmt(l.unlockCost)}`}</span>
             </button>
@@ -396,6 +491,24 @@ export function StudioGame({ onExit }: { onExit: () => void }) {
               <button type="button" className={`btn btn-sm ${canBuy ? "btn-primary" : "btn-line"}`} onClick={() => buyTech(t.id)} disabled={!canBuy}>
                 {maxed ? "满级" : `💰 ${fmt(cost)}`}
               </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 成就 */}
+      <h2 className="section-title" style={{ fontSize: 18, marginTop: 26 }}>
+        成就 <span style={{ fontSize: 12, color: "var(--muted-2)" }}>{save.achievements.length}/{ACHIEVEMENTS.length}</span>
+      </h2>
+      <div className="studio-achievements">
+        {ACHIEVEMENTS.map((a) => {
+          const done = save.achievements.includes(a.id);
+          return (
+            <div key={a.id} className={`studio-achievement${done ? " done" : ""}`}>
+              <span className="studio-achievement-emoji">{a.emoji}</span>
+              <span className="studio-achievement-name">{a.name}</span>
+              <span className="studio-achievement-desc">{a.desc}</span>
+              <span className="studio-achievement-reward">+{a.reward}</span>
             </div>
           );
         })}
