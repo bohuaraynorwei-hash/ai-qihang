@@ -45,6 +45,10 @@ const EXPECT = [
   "case-tsushima", "case-totalwar", "case-wukong", "case-phantomblade", "case-compare",
   // 09 · 语种专项
   "lang-overview", "lang-japanese", "lang-korean", "lang-spanish", "lang-length-rtl",
+  // 10 · 体裁专项
+  "genre-overview", "genre-ui", "genre-dialogue", "genre-marketing", "genre-legal",
+  // 11 · 度量闭环
+  "metric-score", "metric-passline", "metric-sampling", "metric-trend",
 ];
 
 /** 从页面 HTML 里找「下一课 / 下一阶段」按钮指向的 slug */
@@ -96,7 +100,7 @@ for (let i = 0; i < EXPECT.length; i++) {
   );
 }
 
-console.log(`\n阶段衔接点（应有 8 个）：`);
+console.log(`\n阶段衔接点（应有 10 个）：`);
 boundaries.forEach((b) => console.log("  · " + b));
 
 if (fail === 0) {

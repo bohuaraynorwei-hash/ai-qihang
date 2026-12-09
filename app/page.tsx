@@ -49,6 +49,8 @@ const PHASES = [
   { no: "07", name: "决策与定调", desc: "立项、母版语、质量门、责任", href: "/learn/l10n-decide-position" },
   { no: "08", name: "真实案例", desc: "对马岛、全战三国、黑神话、影之刃零", href: "/learn/case-tsushima" },
   { no: "09", name: "语种专项", desc: "日语、韩语、西语、德语、RTL", href: "/learn/lang-overview" },
+  { no: "10", name: "体裁专项", desc: "UI、台词、营销、法律", href: "/learn/genre-overview" },
+  { no: "11", name: "度量闭环", desc: "通过线、抽样、趋势、回滚", href: "/learn/metric-score" },
 ];
 
 export default async function HomePage() {
