@@ -10,6 +10,9 @@ import {
   starsFor,
   type Question,
 } from "@/lib/game";
+import { MemoryGame } from "./memory-game";
+import { RapidGame } from "./rapid-game";
+import { TowerGame } from "./tower-game";
 
 const BEST_KEY = "aiqihang:game:best";
 const TIME_SECONDS = 90;
@@ -17,6 +20,7 @@ const ENDLESS_LIVES = 3;
 
 type Screen = "menu" | "playing" | "result";
 type Mode = "story" | "time" | "endless";
+type Arcade = "memory" | "rapid" | "tower";
 
 function loadBest(): Record<number, number> {
   try {
@@ -27,6 +31,7 @@ function loadBest(): Record<number, number> {
 }
 
 export default function PlayPage() {
+  const [arcade, setArcade] = useState<Arcade | null>(null);
   const [screen, setScreen] = useState<Screen>("menu");
   const [mode, setMode] = useState<Mode>("story");
   const [stageId, setStageId] = useState(1);
@@ -179,6 +184,11 @@ export default function PlayPage() {
     }
   }
 
+  // ------------------------------ 街机游戏 ------------------------------
+  if (arcade === "memory") return <MemoryGame onExit={() => setArcade(null)} />;
+  if (arcade === "rapid") return <RapidGame onExit={() => setArcade(null)} />;
+  if (arcade === "tower") return <TowerGame onExit={() => setArcade(null)} />;
+
   // ------------------------------ 关卡 / 模式选择 ------------------------------
   if (screen === "menu") {
     return (
@@ -190,7 +200,7 @@ export default function PlayPage() {
               边玩边记，比死记硬背牢
             </h1>
             <p className="section-desc">
-              三种玩法、五种题型，题库 120 张卡、每次随机抽——背板没用，得真懂。答错给归因 + 直达课程。
+              六种玩法、五种题型，题库 120 张卡、每次随机抽——背板没用，得真懂。答错给归因 + 直达课程。
             </p>
           </div>
           <Link href="/learn" className="link-arrow">
@@ -200,6 +210,21 @@ export default function PlayPage() {
 
         {/* 游戏类型入口 */}
         <div className="game-modes">
+          <button type="button" className="game-mode mode-memory" onClick={() => setArcade("memory")}>
+            <span className="game-mode-emoji">🃏</span>
+            <span className="game-mode-name">翻牌记忆</span>
+            <span className="game-mode-desc">翻卡片找「术语↔解释」配对，考验记性</span>
+          </button>
+          <button type="button" className="game-mode mode-rapid" onClick={() => setArcade("rapid")}>
+            <span className="game-mode-emoji">⚡</span>
+            <span className="game-mode-name">快闪判断</span>
+            <span className="game-mode-desc">5 秒一题，快速点「对/错」，拼反应</span>
+          </button>
+          <button type="button" className="game-mode mode-tower" onClick={() => setArcade("tower")}>
+            <span className="game-mode-emoji">🏗️</span>
+            <span className="game-mode-name">爬塔生存</span>
+            <span className="game-mode-desc">答对上一层，答错掉血，看能爬多高</span>
+          </button>
           <button type="button" className="game-mode mode-time" onClick={startTime}>
             <span className="game-mode-emoji">⏱️</span>
             <span className="game-mode-name">限时挑战</span>
