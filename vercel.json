@@ -4,11 +4,11 @@
   "crons": [
     {
       "path": "/api/cron/crawl",
-      "schedule": "30 0 * * *"
+      "schedule": "10 16 * * *"
     },
     {
       "path": "/api/cron/proofread",
-      "schedule": "50 0 * * *"
+      "schedule": "30 16 * * *"
     }
   ],
   "functions": {
