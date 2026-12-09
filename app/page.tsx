@@ -47,6 +47,7 @@ const PHASES = [
   { no: "05", name: "自动化进阶", desc: "Agent、Skill、挂件清理", href: "/learn/agent-basics" },
   { no: "06", name: "机翻 LQA 审校", desc: "合格标准、判定维度、放行结论", href: "/learn/lqa-what-is" },
   { no: "07", name: "决策与定调", desc: "立项、母版语、质量门、责任", href: "/learn/l10n-decide-position" },
+  { no: "08", name: "真实案例", desc: "对马岛、全战三国、黑神话、影之刃零", href: "/learn/case-tsushima" },
 ];
 
 export default async function HomePage() {
