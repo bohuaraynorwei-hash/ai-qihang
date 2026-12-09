@@ -1,28 +1,28 @@
 :root {
-  --bg: #f6f7fb;
-  --bg-soft: #eef1f8;
+  --bg: #f5f5f7;
+  --bg-soft: #e8e8ed;
   --card: #ffffff;
-  --ink: #0e1220;
-  --ink-soft: #1f2738;
-  --muted: #5d6679;
-  --muted-2: #8a92a6;
-  --line: #e4e8f1;
-  --line-strong: #d3d9e8;
-  --brand: #4f46e5;
-  --brand-dark: #3f36d1;
-  --brand-soft: #eef0ff;
-  --sky: #0ea5e9;
-  --mint: #0f9f8f;
+  --ink: #1d1d1f;
+  --ink-soft: #1d1d1f;
+  --muted: #6e6e73;
+  --muted-2: #86868b;
+  --line: #d2d2d7;
+  --line-strong: #c7c7cc;
+  --brand: #0071e3;
+  --brand-dark: #0077ed;
+  --brand-soft: #e8f1fb;
+  --sky: #0a84ff;
+  --mint: #30d158;
   --amber: #b45309;
-  --rose: #be123c;
-  --radius: 16px;
-  --radius-sm: 10px;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 28px -18px rgba(15, 23, 42, 0.25);
-  --shadow-lg: 0 2px 4px rgba(15, 23, 42, 0.04), 0 24px 48px -24px rgba(15, 23, 42, 0.3);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+  --rose: #ff3b30;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -12px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 1px 3px rgba(0, 0, 0, 0.04), 0 16px 40px -20px rgba(0, 0, 0, 0.18);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   --maxw: 1120px;
 }
 
@@ -124,7 +124,7 @@ button {
   width: 22px;
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--brand), var(--sky));
+  background: var(--brand);
 }
 
 .section-title {
@@ -198,14 +198,14 @@ button {
 .brand-mark {
   width: 34px;
   height: 34px;
-  border-radius: 11px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
   color: #fff;
   font-size: 15px;
-  font-weight: 800;
-  background: linear-gradient(135deg, #4f46e5, #0ea5e9 60%, #14b8a6);
-  box-shadow: 0 6px 16px -6px rgba(79, 70, 229, 0.7);
+  font-weight: 700;
+  background: #0071e3;
+  box-shadow: none;
 }
 
 .brand small {
@@ -249,8 +249,8 @@ button {
   font-size: 14px;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(135deg, var(--brand), #6366f1);
-  box-shadow: 0 8px 18px -10px rgba(79, 70, 229, 0.9);
+  background: #0071e3;
+  box-shadow: none;
 }
 
 .nav-cta:hover {
@@ -262,12 +262,8 @@ button {
 .hero {
   position: relative;
   overflow: hidden;
-  background:
-    radial-gradient(900px 420px at 12% -10%, rgba(79, 70, 229, 0.5), transparent 60%),
-    radial-gradient(700px 400px at 88% 0%, rgba(14, 165, 233, 0.42), transparent 62%),
-    radial-gradient(600px 380px at 60% 120%, rgba(20, 184, 166, 0.3), transparent 60%),
-    #0b1024;
-  color: #fff;
+  background: #000000;
+  color: #f5f5f7;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -275,17 +271,14 @@ button {
   content: "";
   position: absolute;
   inset: 0;
-  background-image: linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
+  background: radial-gradient(1200px 600px at 70% -10%, rgba(10, 132, 255, 0.14), transparent 60%);
   pointer-events: none;
 }
 
 .hero-inner {
   position: relative;
   z-index: 1;
-  padding: 72px 0 64px;
+  padding: 88px 0 80px;
   max-width: 780px;
 }
 
@@ -293,13 +286,13 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
+  padding: 5px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
   font-size: 12.5px;
   font-weight: 600;
-  color: #d9e0ff;
+  color: #d2d2d7;
   letter-spacing: 0.02em;
 }
 
@@ -307,30 +300,26 @@ button {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #34d399;
-  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.18);
+  background: #30d158;
 }
 
 .hero-title {
-  font-size: clamp(32px, 5.2vw, 54px);
-  font-weight: 850;
-  line-height: 1.14;
+  font-size: clamp(34px, 5.6vw, 60px);
+  font-weight: 700;
+  line-height: 1.08;
   letter-spacing: -0.03em;
-  margin: 20px 0 18px;
+  margin: 22px 0 20px;
 }
 
 .hero-title em {
   font-style: normal;
-  background: linear-gradient(100deg, #a5b4fc, #67e8f9 45%, #6ee7b7);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #0a84ff;
 }
 
 .hero-desc {
   font-size: 17px;
   line-height: 1.75;
-  color: #c3cbe4;
+  color: #a1a1a6;
   max-width: 620px;
 }
 
@@ -338,7 +327,7 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 30px;
+  margin-top: 32px;
 }
 
 .btn {
@@ -362,9 +351,13 @@ button {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #6366f1, #4f46e5 55%, #0ea5e9);
+  background: #0071e3;
   color: #fff;
-  box-shadow: 0 14px 30px -14px rgba(79, 70, 229, 0.9);
+  box-shadow: 0 4px 14px -4px rgba(0, 113, 227, 0.4);
+}
+
+.btn-primary:hover {
+  background: #0077ed;
 }
 
 .btn-ghost {
@@ -650,7 +643,7 @@ button {
   width: 6px;
   height: 6px;
   border-radius: 2px;
-  background: linear-gradient(135deg, var(--brand), var(--sky));
+  background: var(--brand);
 }
 
 .empty {
@@ -767,7 +760,7 @@ button {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--brand), var(--sky));
+  background: var(--brand);
   transition: width 0.3s ease;
 }
 
@@ -1914,7 +1907,7 @@ button {
 
 .game-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #4f46e5, #0ea5e9);
+  background: linear-gradient(90deg, #0071e3, #0a84ff);
   border-radius: 999px;
   transition: width 0.3s ease;
 }
@@ -2123,7 +2116,7 @@ button {
 .game-banner {
   padding: 26px 28px;
   border-radius: 18px;
-  background: linear-gradient(120deg, #4f46e5, #7c3aed, #0ea5e9);
+  background: #0071e3;
   box-shadow: 0 18px 40px -18px rgba(79, 70, 229, 0.5);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
