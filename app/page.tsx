@@ -218,7 +218,7 @@ export default async function HomePage() {
                       fontSize: 12,
                       fontWeight: 800,
                       color: "#fff",
-                      background: "linear-gradient(135deg,#4f46e5,#0ea5e9)",
+                      background: "linear-gradient(135deg,#0071e3,#5856d6)",
                     }}
                   >
                     {phase.no}
