@@ -13,6 +13,7 @@ import {
 import { MemoryGame } from "./memory-game";
 import { RapidGame } from "./rapid-game";
 import { TowerGame } from "./tower-game";
+import { StudioGame } from "./studio-game";
 
 const BEST_KEY = "aiqihang:game:best";
 const TIME_SECONDS = 90;
@@ -20,7 +21,7 @@ const ENDLESS_LIVES = 3;
 
 type Screen = "menu" | "playing" | "result";
 type Mode = "story" | "time" | "endless";
-type Arcade = "memory" | "rapid" | "tower";
+type Arcade = "memory" | "rapid" | "tower" | "studio";
 
 function loadBest(): Record<number, number> {
   try {
@@ -188,6 +189,7 @@ export default function PlayPage() {
   if (arcade === "memory") return <MemoryGame onExit={() => setArcade(null)} />;
   if (arcade === "rapid") return <RapidGame onExit={() => setArcade(null)} />;
   if (arcade === "tower") return <TowerGame onExit={() => setArcade(null)} />;
+  if (arcade === "studio") return <StudioGame onExit={() => setArcade(null)} />;
 
   // ------------------------------ 关卡 / 模式选择 ------------------------------
   if (screen === "menu") {
@@ -200,7 +202,7 @@ export default function PlayPage() {
               边玩边记，比死记硬背牢
             </h1>
             <p className="section-desc">
-              六种玩法、五种题型，题库 120 张卡、每次随机抽——背板没用，得真懂。答错给归因 + 直达课程。
+              七种玩法、五种题型，题库 120 张卡、每次随机抽——背板没用，得真懂。答错给归因 + 直达课程。
             </p>
           </div>
           <Link href="/learn" className="link-arrow">
@@ -210,6 +212,11 @@ export default function PlayPage() {
 
         {/* 游戏类型入口 */}
         <div className="game-modes">
+          <button type="button" className="game-mode mode-studio" onClick={() => setArcade("studio")}>
+            <span className="game-mode-emoji">🏢</span>
+            <span className="game-mode-name">模拟经营</span>
+            <span className="game-mode-desc">卡牌三选一搭流程，让一款游戏成功上线</span>
+          </button>
           <button type="button" className="game-mode mode-memory" onClick={() => setArcade("memory")}>
             <span className="game-mode-emoji">🃏</span>
             <span className="game-mode-name">翻牌记忆</span>
