@@ -1,263 +1,408 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AI_TOOL_LEVEL_INTERVAL,
-  AI_TOOLS,
+  defaultSave,
   drawCards,
-  drawTools,
-  meetsRequirement,
-  RARITY_LABEL,
+  EMPLOYEES,
+  employeeCost,
+  generateOrder,
+  LANGUAGES,
+  meetsReq,
+  offlineCap,
+  ORDER_TYPES,
+  orderSlots,
+  reputationLevel,
+  SAVE_KEY,
   SKILL_CARDS,
   STAT_EMOJI,
   STAT_LABEL,
-  starsForRounds,
-  sumStats,
-  TASKS,
+  TECHS,
+  techCost,
+  totalProduction,
+  totalStats,
   XP_PER_LEVEL,
-  type AITool,
+  type Order,
+  type SaveState,
   type SkillCard,
   type StatKey,
 } from "@/lib/studio";
 
-type Phase = "pick" | "tool" | "done";
+function loadSave(): SaveState {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw) as SaveState;
+      return { ...defaultSave(), ...s };
+    }
+  } catch {
+    /* ignore */
+  }
+  return defaultSave();
+}
+
+function fmt(n: number): string {
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+  if (n >= 1e4) return (n / 1e3).toFixed(1) + "k";
+  if (n >= 1000) return (n / 1000).toFixed(2) + "k";
+  return Math.floor(n).toString();
+}
 
 export function StudioGame({ onExit }: { onExit: () => void }) {
-  const [owned, setOwned] = useState<SkillCard[]>([]);
-  const [tools, setTools] = useState<AITool[]>([]);
-  const [taskIndex, setTaskIndex] = useState(0);
-  const [level, setLevel] = useState(1);
-  const [exp, setExp] = useState(0);
-  const [rounds, setRounds] = useState(0);
-  const [draw, setDraw] = useState<SkillCard[]>([]);
-  const [toolDraw, setToolDraw] = useState<AITool[]>([]);
-  const [phase, setPhase] = useState<Phase>("pick");
+  const [save, setSave] = useState<SaveState>(() => loadSave());
+  const [candidates, setCandidates] = useState<Order[]>([]);
+  const [skillDraw, setSkillDraw] = useState<SkillCard[]>([]);
+  const [pendingLevelUp, setPendingLevelUp] = useState(false);
+  const [offlineNote, setOfflineNote] = useState("");
+  const saveRef = useRef(save);
+  saveRef.current = save;
 
-  const stats = useMemo(() => sumStats([...owned, ...tools]), [owned, tools]);
-  const task = TASKS[taskIndex];
-  const progress = taskIndex * 10;
-  const ownedIds = useMemo(
-    () => new Set([...owned.map((c) => c.id), ...tools.map((t) => t.id)]),
-    [owned, tools]
-  );
-
-  // 生成三张卡
+  // 存档
   useEffect(() => {
-    if (phase === "pick" && draw.length === 0) {
-      setDraw(drawCards(ownedIds));
-    }
-  }, [phase, draw.length, ownedIds]);
-
-  function pickSkill(card: SkillCard) {
-    const newOwned = [...owned, card];
-    setOwned(newOwned);
-    setRounds((r) => r + 1);
-    setDraw([]);
-
-    // 结算当前任务
-    let nextTaskIndex = taskIndex;
-    let nextExp = exp;
-    const s = sumStats([...newOwned, ...tools]);
-    const meets = meetsRequirement(s, task.require).ok;
-    if (meets) {
-      nextTaskIndex = taskIndex + 1;
-      nextExp = exp + task.exp;
-      if (nextTaskIndex >= TASKS.length) {
-        setTaskIndex(nextTaskIndex);
-        setPhase("done");
-        return;
+    const t = setInterval(() => {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(saveRef.current));
+      } catch {
+        /* ignore */
       }
-    }
-    setTaskIndex(nextTaskIndex);
+    }, 3000);
+    return () => clearInterval(t);
+  }, []);
 
-    // 升级检查（可能连升）
-    let nextLevel = level;
-    let e = nextExp;
-    let reachedToolLevel = false;
-    while (e >= XP_PER_LEVEL) {
-      e -= XP_PER_LEVEL;
-      nextLevel += 1;
-      if (nextLevel % AI_TOOL_LEVEL_INTERVAL === 0) reachedToolLevel = true;
-    }
-    setExp(e);
-    setLevel(nextLevel);
-
-    if (reachedToolLevel) {
-      setToolDraw(drawTools(new Set(tools.map((t) => t.id))));
-      setPhase("tool");
+  // 初始化候选订单 + 离线收益
+  useEffect(() => {
+    const s = saveRef.current;
+    // 离线收益
+    const now = Date.now();
+    const elapsed = Math.min(now - s.lastSeen, offlineCap(s) * 1000);
+    if (elapsed > 5000 && totalProduction(s) > 0) {
+      const prod = totalProduction(s);
+      const earned = prod * (elapsed / 1000);
+      // 离线产能自动填到进行中的订单，剩下的转成金币
+      let leftover = earned;
+      const orders = s.activeOrders.map((o) => {
+        if (leftover <= 0) return o;
+        const need = o.work - o.progress;
+        const fill = Math.min(need, leftover);
+        leftover -= fill;
+        return { ...o, progress: o.progress + fill };
+      });
+      const goldGain = Math.floor(leftover * 0.5); // 空闲产能折半转金币
+      if (goldGain > 0 || orders.some((o) => o.progress > s.activeOrders[0]?.progress)) {
+        setSave((prev) => ({
+          ...prev,
+          activeOrders: orders,
+          gold: prev.gold + goldGain,
+          totalGold: prev.totalGold + goldGain,
+          lastSeen: now,
+        }));
+        setOfflineNote(`🌙 离开期间自动生产了 ${fmt(earned)} 产能`);
+        setTimeout(() => setOfflineNote(""), 5000);
+      } else {
+        setSave((prev) => ({ ...prev, lastSeen: now }));
+      }
     } else {
-      setPhase("pick");
+      setSave((prev) => ({ ...prev, lastSeen: now }));
     }
-  }
+    setCandidates([generateOrder(s), generateOrder(s), generateOrder(s)]);
+  }, []);
 
-  function pickTool(tool: AITool) {
-    setTools((prev) => [...prev, tool]);
-    setToolDraw([]);
-    setPhase("pick");
-  }
+  // 挂机 tick：产能推进订单
+  useEffect(() => {
+    const t = setInterval(() => {
+      const s = saveRef.current;
+      const prod = totalProduction(s);
+      if (prod <= 0 || s.activeOrders.length === 0) return;
+      const step = prod / 2; // 每 500ms
+      let goldGain = 0;
+      let repGain = 0;
+      let expGain = 0;
+      let delivered = 0;
+      const auto = (s.tech["auto"] ?? 0) > 0;
+      const newOrders: Order[] = [];
+      for (const o of s.activeOrders) {
+        const np = o.progress + step;
+        if (np >= o.work) {
+          // 完成
+          delivered++;
+          const stats = totalStats(s);
+          const quality = meetsReq(stats, o.statReq);
+          const rep = quality ? o.rep : Math.max(1, Math.floor(o.rep / 2));
+          const gold = quality ? o.reward : Math.floor(o.reward * 0.6);
+          goldGain += gold;
+          repGain += rep;
+          expGain += Math.ceil(o.work / 10);
+        } else {
+          newOrders.push({ ...o, progress: np });
+        }
+      }
+      if (delivered > 0) {
+        let exp = s.exp + expGain;
+        let level = s.level;
+        let leveled = false;
+        while (exp >= XP_PER_LEVEL) {
+          exp -= XP_PER_LEVEL;
+          level += 1;
+          leveled = true;
+        }
+        setSave((prev) => ({
+          ...prev,
+          activeOrders: newOrders,
+          gold: prev.gold + goldGain,
+          rep: prev.rep + repGain,
+          exp,
+          level,
+          totalDelivered: prev.totalDelivered + delivered,
+          totalGold: prev.totalGold + goldGain,
+        }));
+        if (leveled) {
+          setSkillDraw(drawCards(new Set(saveRef.current.skills)));
+          setPendingLevelUp(true);
+        }
+      } else {
+        setSave((prev) => ({ ...prev, activeOrders: newOrders }));
+      }
+    }, 500);
+    return () => clearInterval(t);
+  }, []);
 
-  // ------------------------------ 结算 ------------------------------
-  if (phase === "done") {
-    const stars = starsForRounds(rounds);
-    return (
-      <div className="container" style={{ paddingTop: 40, paddingBottom: 60 }}>
-        <div className="game-result">
-          <div style={{ fontSize: 60 }}>🚀</div>
-          <h1 className="section-title">游戏成功上线！</h1>
-          <p className="section-desc">
-            你用了 {rounds} 个回合 · 升到 {level} 级 · 搭建了 {owned.length} 个技能 + {tools.length} 个 AI 工具
-          </p>
-          <div className="game-result-stars" style={{ marginTop: 12 }}>
-            {[1, 2, 3].map((n) => (
-              <span key={n} className={n <= stars ? "on" : ""} style={{ fontSize: 48 }}>★</span>
-            ))}
-          </div>
-          <p className="section-desc" style={{ fontSize: 13 }}>
-            {stars === 3 ? "高效工作室！12 回合内上线。" : stars === 2 ? "不错，还能更高效。" : "磕磕绊绊，但上线了就是胜利。"}
-          </p>
-          <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 22, flexWrap: "wrap" }}>
-            <button type="button" className="btn btn-primary" onClick={() => location.reload()}>再开一家工作室</button>
-            <button type="button" className="btn btn-ghost" onClick={onExit}>换游戏</button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const stats = useMemo(() => totalStats(save), [save]);
+  const prod = totalProduction(save);
+  const slots = orderSlots(save);
+  const repLv = reputationLevel(save.rep);
 
-  // ------------------------------ AI 工具三选一 ------------------------------
-  if (phase === "tool") {
-    return (
-      <div className="container" style={{ paddingTop: 24, paddingBottom: 60 }}>
-        <div className="game-topbar">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onExit}>✕ 退出</button>
-          <div className="game-stat-chip">Lv.{level}</div>
-          <div className="game-stat-chip">🎁 选 AI 工具</div>
-        </div>
-        <div className="studio-notice">
-          🎉 升到 {level} 级！解锁一个 AI 辅助工具（每 5 级一次）
-        </div>
-        <h2 className="section-title" style={{ fontSize: 20, marginTop: 20 }}>三选一，选个 AI 工具</h2>
-        <div className="studio-draw">
-          {toolDraw.map((t) => (
-            <button key={t.id} type="button" className="studio-card tool" onClick={() => pickTool(t)}>
-              <span className="studio-card-emoji">{t.emoji}</span>
-              <span className="studio-card-name">{t.name}</span>
-              <span className="studio-card-desc">{t.desc}</span>
-              <span className="studio-card-stats">
-                {Object.entries(t.stats).map(([k, v]) => (
-                  <span key={k} className="stat-gain">+{v} {STAT_LABEL[k as StatKey]}</span>
-                ))}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  }
+  const takeOrder = useCallback((order: Order) => {
+    setSave((prev) => {
+      if (prev.activeOrders.length >= orderSlots(prev)) return prev;
+      return {
+        ...prev,
+        activeOrders: [...prev.activeOrders, order],
+        candidates: [],
+      };
+    });
+    setCandidates((prev) => {
+      const rest = prev.filter((o) => o.id !== order.id);
+      const s = saveRef.current;
+      while (rest.length < 3) rest.push(generateOrder(s));
+      return rest;
+    });
+  }, []);
 
-  // ------------------------------ 主游戏 ------------------------------
+  const hire = useCallback((id: string) => {
+    setSave((prev) => {
+      const emp = EMPLOYEES.find((e) => e.id === id);
+      if (!emp) return prev;
+      const count = prev.employees[id] ?? 0;
+      const cost = employeeCost(emp, count);
+      if (prev.gold < cost) return prev;
+      return {
+        ...prev,
+        gold: prev.gold - cost,
+        employees: { ...prev.employees, [id]: count + 1 },
+      };
+    });
+  }, []);
+
+  const unlockLang = useCallback((id: string) => {
+    setSave((prev) => {
+      const lang = LANGUAGES.find((l) => l.id === id);
+      if (!lang || prev.languages.includes(id)) return prev;
+      if (prev.gold < lang.unlockCost) return prev;
+      return { ...prev, gold: prev.gold - lang.unlockCost, languages: [...prev.languages, id] };
+    });
+  }, []);
+
+  const buyTech = useCallback((id: string) => {
+    setSave((prev) => {
+      const tech = TECHS.find((t) => t.id === id);
+      if (!tech) return prev;
+      const lvl = prev.tech[id] ?? 0;
+      if (lvl >= tech.maxLevel) return prev;
+      const cost = techCost(tech, lvl);
+      if (prev.gold < cost) return prev;
+      return { ...prev, gold: prev.gold - cost, tech: { ...prev.tech, [id]: lvl + 1 } };
+    });
+  }, []);
+
+  const pickSkill = useCallback((card: SkillCard) => {
+    setSave((prev) => {
+      if (prev.skills.includes(card.id)) return prev;
+      return { ...prev, skills: [...prev.skills, card.id] };
+    });
+    setSkillDraw([]);
+    setPendingLevelUp(false);
+  }, []);
+
   return (
-    <div className="container" style={{ paddingTop: 24, paddingBottom: 60 }}>
+    <div className="container" style={{ paddingTop: 20, paddingBottom: 60 }}>
       {/* 顶栏 */}
       <div className="game-topbar">
         <button type="button" className="btn btn-ghost btn-sm" onClick={onExit}>✕ 退出</button>
-        <div className="studio-level">Lv.{level}</div>
-        <div className="studio-xp">
-          <div className="studio-xp-fill" style={{ width: `${(exp / XP_PER_LEVEL) * 100}%` }} />
-          <span>{exp}/{XP_PER_LEVEL}</span>
-        </div>
-        <div className="game-stat-chip">🔄 {rounds} 回合</div>
-      </div>
-
-      {/* 上线进度 */}
-      <div className="studio-progress-wrap">
-        <div className="studio-progress-label">🚀 上线进度 {progress}%</div>
-        <div className="studio-progress">
-          <div className="studio-progress-fill" style={{ width: `${progress}%` }} />
+        <div className="studio-top">
+          <span className="studio-res">💰 {fmt(save.gold)}</span>
+          <span className="studio-res">⭐ {save.rep} <small>Lv.{repLv}</small></span>
+          <span className="studio-res">⚡ {prod.toFixed(1)}/秒</span>
+          <span className="studio-res">🏢 Lv.{save.level}</span>
         </div>
       </div>
 
-      {/* 当前任务 */}
-      <div className="studio-task">
-        <div className="studio-task-head">
-          <span className="studio-task-emoji">{task.emoji}</span>
-          <span className="studio-task-name">{task.name}</span>
-          <span className="studio-task-desc">{task.desc}</span>
+      {offlineNote && <div className="studio-notice" style={{ marginTop: 10 }}>{offlineNote}</div>}
+
+      {/* 技能三选一弹层 */}
+      {pendingLevelUp && (
+        <div className="studio-levelup">
+          <div className="studio-levelup-title">🎉 升到 Lv.{save.level}！选一个技能（永久加成）</div>
+          <div className="studio-draw">
+            {skillDraw.map((c) => (
+              <button key={c.id} type="button" className={`studio-card r-${c.rarity}`} onClick={() => pickSkill(c)}>
+                <span className="studio-card-rarity">{c.rarity === "common" ? "普通" : c.rarity === "rare" ? "稀有" : "史诗"}</span>
+                <span className="studio-card-emoji">{c.emoji}</span>
+                <span className="studio-card-name">{c.name}</span>
+                <span className="studio-card-desc">{c.desc}</span>
+                <span className="studio-card-stats">
+                  {Object.entries(c.stats).map(([k, v]) => (
+                    <span key={k} className="stat-gain">+{v} {STAT_LABEL[k as StatKey]}</span>
+                  ))}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="studio-task-req">
-          {Object.entries(task.require).map(([k, v]) => {
-            const key = k as StatKey;
-            const have = stats[key] ?? 0;
-            const ok = have >= (v ?? 0);
-            return (
-              <span key={k} className={`studio-req${ok ? " ok" : " no"}`}>
-                {STAT_EMOJI[key]} {STAT_LABEL[key]} {have}/{v}
-              </span>
-            );
-          })}
-          <span className="studio-req reward">🎁 +{task.exp} 经验</span>
-        </div>
-      </div>
+      )}
 
       {/* 六项属性 */}
       <div className="studio-stats">
         {(Object.keys(STAT_LABEL) as StatKey[]).map((k) => (
           <div key={k} className="studio-stat">
             <span className="studio-stat-emoji">{STAT_EMOJI[k]}</span>
-            <span className="studio-stat-num">{stats[k] ?? 0}</span>
+            <span className="studio-stat-num">{stats[k]}</span>
             <span className="studio-stat-label">{STAT_LABEL[k]}</span>
           </div>
         ))}
       </div>
 
-      {/* 三选一 */}
-      <h2 className="section-title" style={{ fontSize: 20, marginTop: 24 }}>
-        招募一个技能（三选一）
+      {/* 候选订单 */}
+      <h2 className="section-title" style={{ fontSize: 18 }}>
+        可接订单 <span style={{ fontSize: 12, color: "var(--muted-2)" }}>（进行中 {save.activeOrders.length}/{slots}）</span>
       </h2>
-      <p className="section-desc" style={{ fontSize: 13, marginTop: 2 }}>
-        看任务需求，优先选能补短板的技能。
-      </p>
-      <div className="studio-draw">
-        {draw.map((c) => (
-          <button key={c.id} type="button" className={`studio-card r-${c.rarity}`} onClick={() => pickSkill(c)}>
-            <span className="studio-card-rarity">{RARITY_LABEL[c.rarity]}</span>
-            <span className="studio-card-emoji">{c.emoji}</span>
-            <span className="studio-card-name">{c.name}</span>
-            <span className="studio-card-stage">{c.stage}</span>
-            <span className="studio-card-desc">{c.desc}</span>
-            <span className="studio-card-stats">
-              {Object.entries(c.stats).map(([k, v]) => (
-                <span key={k} className="stat-gain">+{v} {STAT_LABEL[k as StatKey]}</span>
-              ))}
-            </span>
-          </button>
-        ))}
+      <div className="studio-orders">
+        {candidates.map((o) => {
+          const canTake = save.activeOrders.length < slots;
+          return (
+            <div key={o.id} className="studio-order">
+              <div className="studio-order-head">
+                <span>{o.langEmoji} {o.langName} · {o.typeEmoji} {o.typeName}</span>
+                <span className="studio-order-work">⏳ {o.work}</span>
+              </div>
+              <div className="studio-order-req">
+                {Object.entries(o.statReq).map(([k, v]) => (
+                  <span key={k} className={stats[k as StatKey] >= (v ?? 0) ? "ok" : "no"}>
+                    {STAT_EMOJI[k as StatKey]} {v}
+                  </span>
+                ))}
+              </div>
+              <div className="studio-order-foot">
+                <span className="studio-order-reward">💰 {o.reward} · ⭐ {o.rep}</span>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => takeOrder(o)} disabled={!canTake}>
+                  接单
+                </button>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
-      {/* 已拥有流程 */}
-      <h2 className="section-title" style={{ fontSize: 18, marginTop: 30 }}>
-        你的流程（{owned.length} 技能 + {tools.length} 工具）
-      </h2>
-      <div className="studio-owned">
-        {owned.length === 0 && tools.length === 0 && (
-          <span className="studio-owned-empty">还没有技能，从上面选一张开始</span>
-        )}
-        {owned.map((c) => (
-          <span key={c.id} className={`studio-owned-card r-${c.rarity}`} title={c.desc}>
-            {c.emoji} {c.name}
-            <span className="owned-gain">
-              {Object.entries(c.stats).map(([k, v]) => `+${v}${STAT_LABEL[k as StatKey]}`).join(" ")}
-            </span>
-          </span>
-        ))}
-        {tools.map((t) => (
-          <span key={t.id} className="studio-owned-card tool" title={t.desc}>
-            {t.emoji} {t.name}
-            <span className="owned-gain">
-              {Object.entries(t.stats).map(([k, v]) => `+${v}${STAT_LABEL[k as StatKey]}`).join(" ")}
-            </span>
-          </span>
-        ))}
+      {/* 进行中订单 */}
+      {save.activeOrders.length > 0 && (
+        <>
+          <h2 className="section-title" style={{ fontSize: 18, marginTop: 22 }}>进行中</h2>
+          <div className="studio-orders">
+            {save.activeOrders.map((o) => (
+              <div key={o.id} className="studio-order active">
+                <div className="studio-order-head">
+                  <span>{o.langEmoji} {o.langName} · {o.typeEmoji} {o.typeName}</span>
+                  <span>{Math.floor(o.progress)}/{o.work}</span>
+                </div>
+                <div className="studio-order-bar">
+                  <div className="studio-order-bar-fill" style={{ width: `${Math.min(100, (o.progress / o.work) * 100)}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* 团队 */}
+      <h2 className="section-title" style={{ fontSize: 18, marginTop: 26 }}>团队</h2>
+      <div className="studio-employees">
+        {EMPLOYEES.map((e) => {
+          const count = save.employees[e.id] ?? 0;
+          const cost = employeeCost(e, count);
+          const canHire = save.gold >= cost;
+          return (
+            <div key={e.id} className="studio-employee">
+              <span className="studio-employee-emoji">{e.emoji}</span>
+              <div className="studio-employee-info">
+                <span className="studio-employee-name">{e.name} ×{count}</span>
+                <span className="studio-employee-desc">{e.desc}</span>
+                {Object.entries(e.statBonus).map(([k, v]) => (
+                  <span key={k} className="studio-employee-bonus">+{v} {STAT_LABEL[k as StatKey]}</span>
+                ))}
+              </div>
+              <button type="button" className={`btn btn-sm ${canHire ? "btn-primary" : "btn-line"}`} onClick={() => hire(e.id)} disabled={!canHire}>
+                💰 {fmt(cost)}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 语种解锁 */}
+      <h2 className="section-title" style={{ fontSize: 18, marginTop: 26 }}>语种</h2>
+      <div className="studio-langs">
+        {LANGUAGES.map((l) => {
+          const unlocked = save.languages.includes(l.id);
+          const canUnlock = !unlocked && save.gold >= l.unlockCost;
+          return (
+            <button
+              key={l.id}
+              type="button"
+              className={`studio-lang${unlocked ? " unlocked" : ""}`}
+              onClick={() => unlockLang(l.id)}
+              disabled={unlocked || !canUnlock}
+            >
+              <span>{l.emoji} {l.name}</span>
+              <span className="studio-lang-cost">{unlocked ? "已解锁" : `💰 ${fmt(l.unlockCost)}`}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 科技 */}
+      <h2 className="section-title" style={{ fontSize: 18, marginTop: 26 }}>科技</h2>
+      <div className="studio-employees">
+        {TECHS.map((t) => {
+          const lvl = save.tech[t.id] ?? 0;
+          const maxed = lvl >= t.maxLevel;
+          const cost = maxed ? 0 : techCost(t, lvl);
+          const canBuy = !maxed && save.gold >= cost;
+          return (
+            <div key={t.id} className="studio-employee">
+              <span className="studio-employee-emoji">{t.emoji}</span>
+              <div className="studio-employee-info">
+                <span className="studio-employee-name">{t.name} Lv.{lvl}{t.maxLevel > 1 ? `/${t.maxLevel}` : ""}</span>
+                <span className="studio-employee-desc">{t.desc}</span>
+              </div>
+              <button type="button" className={`btn btn-sm ${canBuy ? "btn-primary" : "btn-line"}`} onClick={() => buyTech(t.id)} disabled={!canBuy}>
+                {maxed ? "满级" : `💰 ${fmt(cost)}`}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="section-desc" style={{ marginTop: 24, fontSize: 12.5, textAlign: "center" }}>
+        已交付 {save.totalDelivered} 单 · 累计赚 {fmt(save.totalGold)} 金币 · 已掌握 {save.skills.length}/{SKILL_CARDS.length} 项技能
       </div>
     </div>
   );
