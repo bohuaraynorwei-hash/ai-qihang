@@ -37,6 +37,8 @@ const EXPECT = [
   "inc-full-vs-delta", "inc-style-guide", "inc-glossary-checklist", "inc-generate", "inc-qa", "inc-lock",
   // 05 · 自动化进阶
   "adv-system-prompt", "adv-structured-output", "adv-agent-ops", "adv-skill-ops", "eco-hook-skill-mcp-plugin",
+  // 06 · 机翻 LQA 审校
+  "lqa-what-is", "lqa-ship-standard", "lqa-dimensions", "lqa-ai-vs-human", "lqa-run-flow",
 ];
 
 /** 从页面 HTML 里找「下一课 / 下一阶段」按钮指向的 slug */
@@ -88,7 +90,7 @@ for (let i = 0; i < EXPECT.length; i++) {
   );
 }
 
-console.log(`\n阶段衔接点（应有 ${EXPECT.length ? "4" : "0"} 个）：`);
+console.log(`\n阶段衔接点（应有 5 个）：`);
 boundaries.forEach((b) => console.log("  · " + b));
 
 if (fail === 0) {

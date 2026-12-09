@@ -6,7 +6,7 @@ import { DoneBadge, ProgressPill } from "@/components/progress";
 export const metadata: Metadata = {
   title: "学习路径",
   description:
-    "游戏本地化的 AI 学习路径：5 个阶段 31 节课，从「会用 AI」到「能跑增量流水线」。每节 10-18 分钟，配练习。",
+    "游戏本地化的 AI 学习路径：6 个阶段 36 节课，从「会用 AI」到「能审一批机翻并给出放行结论」。每节 10-18 分钟，配练习。",
 };
 
 export default function LearnPage() {
@@ -20,7 +20,7 @@ export default function LearnPage() {
         <div>
           <div className="eyebrow">学习路径</div>
           <h1 className="section-title" style={{ fontSize: "clamp(26px,3.4vw,36px)" }}>
-            一条路走完：{LESSONS.length} 节课 · 5 个阶段
+            一条路走完：{LESSONS.length} 节课 · {groups.length} 个阶段
           </h1>
           <p className="section-desc">
             只讲游戏本地化要用的。从「会用 AI」到「能跑增量流水线」，顺序已排好，共约 {hours} 小时。

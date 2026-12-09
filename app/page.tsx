@@ -40,11 +40,12 @@ const TIERS = [
 ];
 
 const PHASES = [
-  { no: "01", name: "AI 基本功", desc: "只会用干活用得上的部分", href: "/learn" },
+  { no: "01", name: "AI 基本功", desc: "只用干活用得上的部分", href: "/learn" },
   { no: "02", name: "翻译与术语", desc: "术语表、上下文、机翻校订", href: "/learn/l10n-basics" },
   { no: "03", name: "多语言批量", desc: "对照表、分批脚本、多语言质检", href: "/learn/mlt-parallel" },
   { no: "04", name: "增量流水线", desc: "增量、独立 QA、锁定回写", href: "/learn/inc-full-vs-delta" },
   { no: "05", name: "自动化进阶", desc: "Agent、Skill、挂件清理", href: "/learn/agent-basics" },
+  { no: "06", name: "机翻 LQA 审校", desc: "合格标准、判定维度、放行结论", href: "/learn/lqa-what-is" },
 ];
 
 export default async function HomePage() {
@@ -93,7 +94,7 @@ export default async function HomePage() {
             <div className="hero-stats">
               <div className="stat">
                 <div className="stat-num">{LESSONS.length} 节</div>
-                <div className="stat-label">5 个阶段 · 约 {totalHours} 小时</div>
+                <div className="stat-label">{PHASES.length} 个阶段 · 约 {totalHours} 小时</div>
               </div>
               <div className="stat">
                 <div className="stat-num">{l10nPrompts.length} 个</div>
@@ -163,7 +164,7 @@ export default async function HomePage() {
           <div className="section-head">
             <div>
               <div className="eyebrow">一条路走完</div>
-              <h2 className="section-title">5 个阶段，顺序已经排好</h2>
+              <h2 className="section-title">{PHASES.length} 个阶段，顺序已经排好</h2>
               <p className="section-desc">
                 不用挑、不用跳。每个阶段都写清了「学完能做到什么」。
               </p>

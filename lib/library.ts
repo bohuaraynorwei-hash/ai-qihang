@@ -1058,6 +1058,145 @@ skill_03_desc | Freezes enemies in an area | 技能描述】
     tags: ["工具生态", "清理", "Skill"],
     level: "进阶",
   },
+  {
+    id: "prompt-lqa-audit",
+    type: "prompt",
+    title: "机翻审校（LQA 决策）",
+    goal: "只挑错、定严重度、给处置，不替你重写译文",
+    when: "拿到一批机翻，要判断哪些能上线、哪些要改、哪些打回",
+    content: `你是本地化审校（LQA）。下面是一批机器粗翻，请**只做判断，不重写译文**。
+
+按六个闸门逐条看：源文方向 → 术语专名 → 语义风险 → 风格语域 → 结构格式 → 放行。
+
+每条输出一行，字段固定：
+node | item_id | decision | reason_code | evidence | requires_human
+
+规则：
+1. decision 只能取：accept / edit / skip / keep / escalate / block
+2. reason_code 只能从下面选，不许自造：
+   - MARKUP_MISMATCH 标签/换行不一致（block）
+   - PLACEHOLDER_MISSING 占位符缺失或多出（block）
+   - WIDTH_OVER_BUDGET 宽度超预算
+   - SAME_SOURCE_DRIFT 同一原文多种译法
+   - TERM_MISSING 命中术语未用
+   - BRAND_NAME 人名/品牌名
+   - NO_RULE 规则未覆盖（escalate，不许猜）
+3. evidence 必须能被原文/数字复核，写「原文片段」或「数值对比」
+4. 翻译腔、语气过平、文化词硬译、双关、口音对等——这些判不了，标 requires_human=1，decision=escalate
+5. 不要重写任何译文
+
+术语表：
+"""
+【粘贴术语表】
+"""
+
+待审译文（key | 源文 | 机翻）：
+"""
+【粘贴】
+"""`,
+    tags: ["LQA", "机翻审校", "决策"],
+    level: "进阶",
+    whenNot: "没有源文或术语表时——没有基准，方向都定不了，先补材料再审。",
+    model: "Claude / DeepSeek",
+    output: "每行一条带 evidence 的决策记录，可直接进放行闸门。",
+  },
+  {
+    id: "prompt-lqa-ship-gate",
+    type: "prompt",
+    title: "LQA 放行闸门",
+    goal: "把一批缺陷折成「放行 / 有条件放行 / 拦下」的结论",
+    when: "审校做完了，要给出这批到底能不能上线",
+    content: `下面是一批 LQA 决策记录，请给出放行结论。
+
+只输出三行，不要展开：
+1. 质量分（标注口径）
+2. Critical 硬伤条数
+3. 未决 escalate 条数
+
+判定：
+- Critical > 0 → 不通过
+- 未决 > 0 → 只能「有条件放行」
+- 两者都干净 → 放行
+
+硬伤（Critical）只包括：标签/占位符不一致、漏译整句、语义翻反、人名品牌名写错。
+其余缺陷降级记风险，不计入 Critical。
+
+决策记录：
+"""
+【粘贴 decision 记录】
+"""`,
+    tags: ["LQA", "放行", "闸门"],
+    level: "进阶",
+    whenNot: "样本太少（比如只有几条 UI）时——别硬套分数，转逐条审。",
+    model: "Claude",
+    output: "三行结论 + 放行 / 有条件放行 / 拦下。",
+  },
+  {
+    id: "skill-lqa-review",
+    type: "skill",
+    title: "Skill：机翻 LQA 审校",
+    goal: "一套可复用的审校流程：六闸门 + 七维归类 + 三行放行",
+    when: "每个版本拿到机翻后，统一走这套审校",
+    content: `# 技能：机翻 LQA 审校
+
+## 什么时候用
+用户给出一批机器粗翻（key | 源文 | 机翻），要求审校并给出放行结论。
+
+## 需要用户提供
+- 源文与机翻（成对）
+- 术语表
+- 目标语种与文本类型（UI / 叙事 / 说明）
+- 母版语声明（源文是不是最终母版）
+
+## 步骤
+1. L0 方向：确认母版语与源文，方向没定不许往下。
+2. L1 术语专名：命中术语表未用、专名写法对不对。
+3. L2 语义：漏译、多译、翻反、数字。
+4. L3 风格语域：翻译腔、语气、文化词硬译（这类只标，不机器判）。
+5. L4 结构格式：标签、占位符、长度、换行。
+6. L5 放行：按「三行」给结论。
+
+## 输出格式
+- 逐条决策记录（node | item_id | decision | reason_code | evidence | requires_human）
+- 三行放行结论（分数 / Critical 数 / 未决数）
+
+## 检查项
+- decision 是否只用固定取值？reason_code 是否只从表里选？
+- 判不了的（翻译腔、双关、口音）是否 escalate 而不是硬猜？
+- 每条 evidence 是否可被原文/数字复核？`,
+    tags: ["LQA", "审校", "Skill"],
+    level: "进阶",
+    whenNot: "机器翻都没翻、是纯人工初稿时——那是「翻译」不是「审校」，流程不同。",
+    model: "Claude",
+    output: "决策记录 + 三行放行结论。",
+  },
+  {
+    id: "agent-lqa-pipeline",
+    type: "agent",
+    title: "LQA 审校流水线 Agent",
+    goal: "一轮跑完：逐条审校 → 汇总缺陷 → 三行放行",
+    when: "成批机翻要交付，想一键得到「哪些要改 + 能不能发」",
+    content: `目标：把一批机翻审校完，产出「决策记录 + 放行结论」。
+
+可用工具：读取文件、写入文件、术语表查询、宽度计算。
+
+步骤：
+1. 读源文、机翻、术语表。
+2. 逐条按六闸门判定，输出决策记录（decision / reason_code / evidence / requires_human）。
+3. 汇总：Critical 数、未决 escalate 数。
+4. 按三行给放行结论，写到报告文件。
+
+约束：
+- 不重写任何译文，只给处置。
+- reason_code 只用固定表里的；超出标 NO_RULE 并 escalate。
+- 翻译腔 / 语气 / 文化词 / 双关 → requires_human=1，不机器判。
+- 每条 evidence 必须能复核。`,
+    tags: ["LQA", "流水线", "Agent"],
+    level: "进阶",
+    whenNot: "源文方向或术语表没定死时——先冻结再跑，否则结论不可信。",
+    model: "支持工具调用的模型",
+    output: "决策记录文件 + 三行放行报告。",
+  },
 ];
 
 export function libraryByType(type: LibraryType) {

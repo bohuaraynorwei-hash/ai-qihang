@@ -383,4 +383,60 @@ export const GLOSSARY: Term[] = [
       "从 8 个工具涨到 40 个，正确选择的概率反而下降。典型症状：明明有专门工具却用通用工具硬做，或该调 A 却调了名字很像的 B。这不是模型变笨，是选项太多。解法是减少常驻工具、把不常用的改成按需加载。",
     tags: ["工具生态"],
   },
+  {
+    term: "LQA",
+    en: "Linguistic Quality Assurance",
+    short: "语言质量保证：审校机器译文，产出「能不能发」的结论",
+    detail:
+      "LQA 不是重新翻译，而是审校已经翻出来的文本：只找错、定严重度、给处置（过/改/升级/打回），不重写译文。人的角色从「作者」变成「审稿人」。",
+    tags: ["LQA"],
+  },
+  {
+    term: "机器粗翻",
+    en: "Machine Translation / MT",
+    short: "机器先翻一版，覆盖 80% 基础工作，剩下的交给人审",
+    detail:
+      "审校流程的输入。它已经处理掉普通句子、常规术语和标准句式，人会花力气在机器容易翻错的 20% 上。判断机翻质量，先看硬伤（标签/占位符/漏译/语义翻反），再谈文笔。",
+    tags: ["LQA"],
+  },
+  {
+    term: "MQM",
+    en: "Multidimensional Quality Metrics",
+    short: "行业通用的译文质量评估框架：七维 38 子类",
+    detail:
+      "七个维度：Terminology / Accuracy / Linguistic conventions / Style / Locale conventions / Audience appropriateness / Design and markup。给的是「错误归类 + 严重度 + 归一化」的算法，不是「好不好」的感觉。",
+    tags: ["LQA"],
+  },
+  {
+    term: "严重度",
+    en: "Severity",
+    short: "错误分三档：minor / major / critical",
+    detail:
+      "critical 单条即 FAIL——一条丢掉的占位符就能否定整批，和总分无关。不同版本的折分表乘数不同（1.0 默认 0/1/10/100，2.0 示例 0/1/5/25），不能混用。",
+    tags: ["LQA"],
+  },
+  {
+    term: "reason_code",
+    en: "Reason Code",
+    short: "决策记录里固定的错误代码，不许现场自造",
+    detail:
+      "如 MARKUP_MISMATCH（标签不一致）、PLACEHOLDER_MISSING（占位符缺失）、WIDTH_OVER_BUDGET（超宽）、SAME_SOURCE_DRIFT（同源多译）、TERM_MISSING（术语未用）、BRAND_NAME（专名）、NO_RULE（规则未覆盖）。超出清单的一律 escalate。",
+    tags: ["LQA"],
+  },
+  {
+    term: "放行三行",
+    en: "Release Gate",
+    short: "放行结论只看三行：分数 / Critical 数 / 未决数",
+    detail:
+      "不看单个总分，因为分数过线不等于能发。Critical > 0 不通过；未决 escalate > 0 只能「有条件放行」；两者都干净才放行。",
+    tags: ["LQA"],
+  },
+  {
+    term: "升级交人",
+    en: "Escalate",
+    short: "机器判不了时，标清楚「缺什么、谁定、期限多久」",
+    detail:
+      "翻译腔、语气过平、文化词硬译、双关、口音对等，机器判不了，必须 escalate。宁可用「待人工」换掉一个漂亮结论，也不要一个漂亮的错误结论。",
+    tags: ["LQA"],
+  },
 ];
